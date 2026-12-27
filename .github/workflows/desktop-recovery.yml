@@ -1,0 +1,115 @@
+name: Recover desktop v2.0.0 release
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: desktop-v2-recovery
+  cancel-in-progress: false
+
+jobs:
+  publish-completed:
+    name: Publish successful Windows and Intel Mac builds
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-windows
+          run-id: 52117491229
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: completed
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-macos-x64
+          run-id: 52117491229
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          path: completed
+      - name: Publish only verified nonempty artifacts
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test -s completed/Pet-Cursor-Studio-Windows-x64.exe
+          test -s completed/Pet-Cursor-Studio-macOS-x64.zip
+          gh release view v2.0.0 --repo "$GITHUB_REPOSITORY"
+          gh release upload v2.0.0 --repo "$GITHUB_REPOSITORY" completed/Pet-Cursor-Studio-Windows-x64.exe completed/Pet-Cursor-Studio-macOS-x64.zip
+
+  arm64:
+    name: Cross-package Apple Silicon using Intel macOS
+    # The initial macOS ARM hosted runner was cancelled due to capacity.
+    # This app has no production native npm modules. Electron-builder selects
+    # the ARM Electron distribution and macOS ad-hoc signing works cross-arch.
+    runs-on: macos-15-intel
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: apps/desktop
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: v2.0.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: apps/desktop/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build:mac:arm64
+      - name: Verify ARM64 package rather than merely its filename
+        run: |
+          set -eu
+          archive=dist/Pet-Cursor-Studio-macOS-arm64.zip
+          test -s "$archive"
+          tmp="$(mktemp -d)"
+          ditto -x -k "$archive" "$tmp"
+          binary="$(find "$tmp" -type f -path '*/Contents/MacOS/Pet Cursor Studio' | head -1)"
+          test -n "$binary"
+          file "$binary"
+          lipo -archs "$binary" | grep -qw arm64
+          rm -rf "$tmp"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: desktop-macos-arm64-recovery
+          path: apps/desktop/dist/Pet-Cursor-Studio-macOS-arm64.zip
+          if-no-files-found: error
+          retention-days: 14
+
+  publish-arm64:
+    needs: [publish-completed, arm64]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: desktop-macos-arm64-recovery
+          path: completed
+      - name: Publish Apple Silicon and checksum all publicly available installers
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          test -s completed/Pet-Cursor-Studio-macOS-arm64.zip
+          gh release upload v2.0.0 --repo "$GITHUB_REPOSITORY" completed/Pet-Cursor-Studio-macOS-arm64.zip
+          mkdir checksums
+          gh release download v2.0.0 --repo "$GITHUB_REPOSITORY" --pattern 'Pet-Cursor-Studio-*' --dir checksums
+          cd checksums
+          for item in Pet-Cursor-Studio-Windows-x64.exe Pet-Cursor-Studio-macOS-arm64.zip Pet-Cursor-Studio-macOS-x64.zip Pet-Cursor-Studio-Linux-x64.AppImage; do
+            test -s "$item"
+          done
+          sha256sum Pet-Cursor-Studio-* > SHA256SUMS.txt
+          gh release upload v2.0.0 --repo "$GITHUB_REPOSITORY" SHA256SUMS.txt --clobber
