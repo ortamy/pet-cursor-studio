@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pet Cursor Studio • Embed example</title>
+<style>
+body{margin:0;background:#f5f4ef;color:#202824;font:16px/1.5 system-ui,sans-serif;padding:clamp(20px,5vw,64px)}
+main{max-width:780px;margin:0 auto}h1{font-size:clamp(28px,6vw,48px);letter-spacing:-.04em;line-height:1.1}
+a{color:#366545}#area{position:relative;min-height:320px;border:1px solid #dedfd6;border-radius:28px;background:#fff;padding:28px;margin:20px 0;overflow:hidden}
+button,input{border:1px solid #cbd1c5;border-radius:12px;background:#f4f7ee;padding:12px;color:#202824;font:inherit}
+button{cursor:pointer}button:focus-visible,input:focus-visible{outline:3px solid #7a9b71;outline-offset:3px}
+#perch{position:absolute;bottom:28px;right:28px}.hint{color:#5d6b62}
+</style>
+</head>
+<body>
+<main>
+<a href="../apps/web/">← Playground</a>
+<h1>Embed a small companion.</h1>
+<p class="hint">Move, click, scroll or pause in the white area. Tab to the controls and try the text input to see native-cursor fallback.</p>
+<div id="area">
+  <p>Pet zone</p>
+  <input type="text" placeholder="Native text cursor" aria-label="Example input">
+  <div id="perch" data-perch>Perch here</div>
+</div>
+<button id="switch" type="button">Change pet</button>
+<button id="toggle" type="button" aria-pressed="true">Disable pet</button>
+<span id="status" role="status"></span>
+</main>
+<script type="module">
+import { createPetCursor, PETS } from '../packages/core/index.js';
+let index=0;
+const status=document.getElementById('status');
+const instance=createPetCursor({root:document.getElementById('area'),config:{petId:'cat'},onState(state){status.textContent=' '+state}});
+document.getElementById('switch').addEventListener('click',()=>{index=(index+1)%PETS.length;instance.update({petId:PETS[index].id})});
+document.getElementById('toggle').addEventListener('click',e=>{const enabled=!instance.getConfig().enabled;instance.update({enabled});e.currentTarget.setAttribute('aria-pressed',String(enabled));e.currentTarget.textContent=enabled?'Disable pet':'Enable pet'});
+</script>
+</body></html>
