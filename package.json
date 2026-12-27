@@ -1,0 +1,13 @@
+{
+  "name": "pet-cursor-studio",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Tiny original animated SVG companions for the web.",
+  "scripts": {
+    "dev": "node scripts/serve.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "license": "MIT",
+  "engines": { "node": ">=20" }
+}
