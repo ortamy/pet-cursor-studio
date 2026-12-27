@@ -1,6 +1,6 @@
 # Pet Cursor Studio
 
-Five small, original animated SVG companions that follow your pointer. A dependency-free web widget plus a live playground for creating and sharing your own pet styles.
+Meet Biscuit, a completely original animated 3D puppy, and five lightweight SVG companions. A live playground, dependency-free SVG web widget, and experimental desktop overlay. No copied character art, telemetry or paid APIs.
 
 **[Open the playground](https://ortamy.github.io/pet-cursor-studio/)** · **[Try the embed example](https://ortamy.github.io/pet-cursor-studio/examples/)** · MIT
 
@@ -14,13 +14,17 @@ Five small, original animated SVG companions that follow your pointer. A depende
 | Bunny | Small pets |
 | Fox | Wild |
 
-Every rig is drawn with original SVG geometry in `packages/core`. No downloaded artwork, brand assets, third-party animation libraries or remote AI services.
+The vector rigs are authored in `packages/core`. The optional original puppy is modeled and animated in Blender, exported to GLB, and rendered with a local, lazily loaded MIT-licensed Three.js bundle. [Model details](apps/web/assets/README.md).
 
 ## Motion
 
 Move (velocity tilt), click (hop/blink), scroll, shake, rest/sleep, perch, and shortcut/media-key reactions. All motion is driven by a single requestAnimationFrame loop per instance, targeting smooth 60 fps; actual device frame rates vary. Reduced motion respects the user’s system setting. Text fields and interactive controls preserve the native cursor.
 
-Media keys react only when the focused browser exposes the corresponding KeyboardEvent. This is a web widget, **not** an OS-wide mouse replacement. Desktop overlay support is a roadmap item, not part of v1.
+Media keys react only when the focused browser exposes the corresponding KeyboardEvent. The web stage activates on hover, shows a separate exact click marker, and uses skeletal/part animation for Biscuit. On unsupported GPUs the SVG puppy is used instead. The lightweight embed keeps the original SVG modes.
+
+## Desktop preview
+
+[Windows, Intel/Apple Silicon macOS and Linux releases](https://github.com/ortamy/pet-cursor-studio/releases) appear when platform builds succeed. The desktop app follows the native pointer through a click-through overlay, not a system-wide cursor replacement. It does not capture global keyboard, mouse clicks, scroll or volume keys. Linux X11 only; unsigned/notarization limitations and source build instructions are in [apps/desktop/README.md](apps/desktop/README.md).
 
 ## Run locally
 
@@ -83,15 +87,18 @@ Use the exported `exportPack(config)` and `importPack(json)` helpers for canonic
 
 ```
 packages/core/   # SVG rigs, configuration, animation and public API
-apps/web/        # responsive live playground and support config
+apps/web/        # live 3D/SVG stage, optional bundled Three.js, support config
+apps/desktop/    # experimental Electron overlay, platform build scripts
 examples/        # standalone embedding example
 tests/           # zero-dependency regression tests
-scripts/         # local static server
+scripts/         # local static server, original Blender generator, vendor rebuild
 ```
 
 ## Screenshots & GIFs
 
-- Playground screenshot: add an original capture under `docs/playground.png`.
+![Original Biscuit puppy](apps/web/assets/puppy.webp)
+
+- Playground screenshot: see the [live playground](https://ortamy.github.io/pet-cursor-studio/).
 - Motion demo: add an original recording under `docs/motion.gif`.
 
 The live playground is the interactive reference.
@@ -104,4 +111,4 @@ The optional Buy Me a Coffee integration uses the single `BMC_SLUG` value in [`a
 
 ## License
 
-[MIT](LICENSE). Code and original artwork in this repository are licensed under MIT. Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+[MIT](LICENSE). Project code and original artwork are licensed under MIT. Vendored Three.js retains its own MIT copyright and [license](apps/web/vendor/THREE-LICENSE.txt). Contributions are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
