@@ -1,6 +1,6 @@
-import { PETS, renderPet, importPack, exportPack } from '../../packages/core/index.js';
+import { PETS, renderPet, importPack, exportPack } from '../../packages/core/index.js?v=2.0.0-1';
 import { BMC_SLUG } from './config.js';
-import { createStudioCursor, studioDefaults as DEFAULT_CONFIG } from './studio-cursor.js';
+import { createStudioCursor, studioDefaults as DEFAULT_CONFIG } from './studio-cursor.js?v=2.0.0-1';
 
 const $ = id => document.getElementById(id);
 const states = { idle: 'Ready', move: 'Moving', click: 'Hopping', scroll: 'Scrolling', shake: 'Shaking', rest: 'Napping', perch: 'Perching', shortcut: 'Surprised' };
@@ -112,3 +112,35 @@ for (const button of document.querySelectorAll('[data-coffee]')) {
 }
 sync();
 window.addEventListener('pagehide', event=>{if(!event.persisted)cursor.destroy();});
+
+// Check only an explicit, allowlisted public release. Downloads remain honest if
+// GitHub's API is unavailable: Linux is verified, other links open release notes.
+const releaseBase='https://github.com/ortamy/pet-cursor-studio/releases/download/v2.0.0/';
+const releaseNames={win:'Pet-Cursor-Studio-Windows-x64.exe',linux:'Pet-Cursor-Studio-Linux-x64.AppImage',macarm:'Pet-Cursor-Studio-macOS-arm64.zip',macintel:'Pet-Cursor-Studio-macOS-x64.zip'};
+function direct(platform,name,label){
+  for(const link of document.querySelectorAll('[data-platform="'+platform+'"]')){
+    link.href=releaseBase+name;link.setAttribute('aria-label',label);
+    if(link.classList.contains('desktop-action'))link.textContent=label;
+  }
+}
+async function refreshDesktopRelease(){
+  const abort=new AbortController(),timer=setTimeout(()=>abort.abort(),6000);
+  try{
+    const response=await fetch('https://api.github.com/repos/ortamy/pet-cursor-studio/releases/tags/v2.0.0',{credentials:'omit',referrerPolicy:'no-referrer',signal:abort.signal});
+    if(!response.ok)return;
+    const release=await response.json();
+    if(release.tag_name!=='v2.0.0'||release.draft||!Array.isArray(release.assets))return;
+    const available=name=>release.assets.some(a=>a.name===name&&a.state==='uploaded'&&a.size>0&&a.browser_download_url===releaseBase+name);
+    if(available(releaseNames.win))direct('win',releaseNames.win,'Download Windows x64');
+    const mac=document.querySelector('#mac-downloads');
+    for(const [key,label] of [['macarm','Apple silicon'],['macintel','Intel Mac']]){
+      if(!available(releaseNames[key])||!mac)continue;
+      const labelLink=document.createElement('a');labelLink.className='secondary desktop-action';labelLink.href=releaseBase+releaseNames[key];labelLink.textContent='Download '+label;labelLink.style.marginTop='8px';mac.append(labelLink);
+    }
+    if(available(releaseNames.macarm)&&available(releaseNames.macintel))mac?.querySelector('[data-platform="mac"]')?.remove();
+    const note=document.querySelector('.download-note');
+    if(note){const pending=[];if(!available(releaseNames.win))pending.push('Windows');if(!available(releaseNames.macarm)||!available(releaseNames.macintel))pending.push('macOS');note.textContent=pending.length?'Linux preview available · '+pending.join(' and ')+' builds pending.':'Desktop previews available for Windows, macOS and Linux.';}
+  }catch{/* release status is optional; the static links remain valid */}
+  finally{clearTimeout(timer);}
+}
+refreshDesktopRelease();

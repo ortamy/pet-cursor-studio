@@ -1,4 +1,4 @@
-import { DEFAULT_CONFIG,normalizeConfig,renderPet,animationPose,STATES,PETS } from '../../packages/core/index.js';
+import { DEFAULT_CONFIG,normalizeConfig,renderPet,animationPose,STATES,PETS } from '../../packages/core/index.js?v=2.0.0-1';
 const INPUTS='input, textarea, select, button, a[href], [contenteditable]:not([contenteditable="false"]), [data-native-cursor]';
 export const studioDefaults={...DEFAULT_CONFIG,petId:'dog',color:PETS.find(p=>p.id==='dog').color,size:108,outline:0};
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
