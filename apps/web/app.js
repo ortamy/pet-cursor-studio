@@ -1,6 +1,6 @@
 import { PETS, renderPet, importPack, exportPack } from '../../packages/core/index.js?v=2.0.0-1';
 import { BMC_SLUG } from './config.js';
-import { createStudioCursor, studioDefaults as DEFAULT_CONFIG } from './studio-cursor.js?v=2.0.0-1';
+import { createStudioCursor, studioDefaults as DEFAULT_CONFIG } from './studio-cursor.js?v=2.0.0-2';
 
 const $ = id => document.getElementById(id);
 const states = { idle: 'Ready', move: 'Moving', click: 'Hopping', scroll: 'Scrolling', shake: 'Shaking', rest: 'Napping', perch: 'Perching', shortcut: 'Surprised' };
@@ -14,7 +14,7 @@ function showState(state) {
   $('state-label').textContent = states[state] || 'Ready';
   stateButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.state === state)));
 }
-const cursor = createStudioCursor({root:$('playground'),hero:$('hero-pet'),config,onState:showState,onRenderer(mode){const stage=$('playground');stage.dataset.renderer=mode;const el=$('renderer-status');if(el)el.textContent=mode==='3d'?'Live 3D · local':mode==='loading'?'Loading 3D puppy…':'Lightweight SVG';const badge=$('model-format');if(badge)badge.textContent=mode==='3d'?'Original GLB':mode==='loading'?'Loading model':'SVG mode';}});
+const cursor = createStudioCursor({root:$('playground'),hero:$('hero-pet'),config,onState:showState,onRenderer(mode){const stage=$('playground');stage.dataset.renderer=mode;const el=$('renderer-status');if(el)el.textContent=mode==='3d'?'Live 3D · local':mode==='loading'?'Loading 3D puppy…':mode==='poster'?'Lightweight motion · 3D artwork':'Lightweight SVG';const badge=$('model-format');if(badge)badge.textContent=mode==='3d'?'Original GLB':mode==='loading'?'Loading model':mode==='poster'?'Rendered fallback':'SVG mode';}});
 const petButtons = new Map();
 for (const pet of PETS) {
   const button = document.createElement('button');

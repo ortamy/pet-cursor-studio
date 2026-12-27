@@ -25,17 +25,26 @@ export function createStudioCursor({root,hero,config=studioDefaults,onState=()=>
   function restore(){marker.style.display='none';root.style.cursor=parentCursor;overlay.style.display='none';hero.style.visibility='visible';}
   function placeMarker(){marker.style.transform=`translate3d(${px-4.5}px,${py-4.5}px,0)`;marker.style.display='block';root.style.cursor='none';}
   function coords(e){const r=root.getBoundingClientRect();return [e.clientX-r.left-root.clientLeft+root.scrollLeft,e.clientY-r.top-root.clientTop+root.scrollTop];}
-  function drawSvg(host){const key=current.petId+'|'+current.color+'|'+current.outline+'|'+current.eyeRing+'|'+current.shading+'|'+host.id+'|'+(host===hero?'hero':'cursor');if(lastDrawing!==key||!host.querySelector('svg')){host.innerHTML=renderPet(current.petId,current);lastDrawing=key;}}
+  function posterEligible(){return current.petId==='dog'&&current.color===studioDefaults.color&&current.shading&&current.eyeRing;}
+  function fallbackMode(){return posterEligible()?'poster':'svg';}
+  function drawSvg(host){const poster=posterEligible();const key=current.petId+'|'+current.color+'|'+current.outline+'|'+current.eyeRing+'|'+current.shading+'|'+host.id+'|'+(host===hero?'hero':'cursor');
+    if(lastDrawing!==key||!host.querySelector(poster?'img':'svg')){
+      if(poster){const img=doc.createElement('img');img.src=new URL('./assets/puppy.webp',import.meta.url).href;img.alt='';img.draggable=false;Object.assign(img.style,{width:'100%',height:'100%',objectFit:'contain',display:'block',pointerEvents:'none'});host.replaceChildren(img);}
+      else host.innerHTML=renderPet(current.petId,current);
+      lastDrawing=key;
+    }
+  }
   function loadPuppy(){
     if(loading||renderer||loadFailed||current.petId!=='dog'||disposed)return;
+    // Show the original rendered puppet while the local 3D asset loads, or on GPUs without WebGL.
     loading=true;onRenderer('loading');
-    import('./puppy-renderer.js').then(m=>m.createPuppyRenderer({canvas,modelUrl:new URL('./assets/puppy.glb',import.meta.url)})).then(r=>{
+    import('./puppy-renderer.js?v=2.0.0-2').then(m=>m.createPuppyRenderer({canvas,modelUrl:new URL('./assets/puppy.glb',import.meta.url)})).then(r=>{
       loading=false;
       if(disposed||webglLost){r.dispose();return;}
       renderer=r;rendererMode='3d';onRenderer(current.petId==='dog'?'3d':'svg');lastDrawing='';wake();
-    }).catch(()=>{loading=false;loadFailed=true;rendererMode='svg';onRenderer('svg');wake();});
+    }).catch(()=>{loading=false;loadFailed=true;rendererMode=fallbackMode();onRenderer(rendererMode);wake();});
   }
-  function loseContext(e){e.preventDefault();webglLost=true;loadFailed=true;renderer?.dispose();renderer=null;rendererMode='svg';onRenderer('svg');lastDrawing='';wake();}
+  function loseContext(e){e.preventDefault();webglLost=true;loadFailed=true;renderer?.dispose();renderer=null;rendererMode=fallbackMode();onRenderer(rendererMode);lastDrawing='';wake();}
   canvas.addEventListener('webglcontextlost',loseContext);
   function wake(){if(!disposed&&visible&&!doc.hidden&&!frame)frame=win.requestAnimationFrame(tick);}
   function setState(s,now){
@@ -72,7 +81,7 @@ export function createStudioCursor({root,hero,config=studioDefaults,onState=()=>
     current=normalizeConfig(merged);enabled=current.enabled;configGeneration++;
     if(!enabled){inside=false;previewUntil=eventUntil=0;restore();}
     lastDrawing='';
-    if(current.petId==='dog'){if(renderer&&!webglLost)onRenderer('3d');else loadPuppy();}
+    if(current.petId==='dog'){if(renderer&&!webglLost)onRenderer('3d');else if(loadFailed){rendererMode=fallbackMode();onRenderer(rendererMode);drawSvg(inside?art:hero);}else loadPuppy();}
     else {onRenderer('svg');drawSvg(inside?art:hero);}
     wake();
   }
@@ -113,8 +122,8 @@ export function createStudioCursor({root,hero,config=studioDefaults,onState=()=>
     }else{
       drawSvg(host);
       const pose=animationPose(s==='idle'?'rest':s==='run'?'move':s,now-since,vx,vy,reduced||!enabled);
-      const svg=host.querySelector('svg');
-      if(svg){svg.style.transform=`translate(${pose.x}px,${pose.y}px) rotate(${pose.angle}deg) scale(${pose.scaleX},${pose.scaleY})`;const eyes=svg.querySelector('[data-pet-eyes]');if(eyes)eyes.style.transform=`scaleY(${s==='idle'?1:pose.blink})`;}
+      const svg=host.querySelector('svg,img');
+      if(svg){svg.style.transform=`translate(${pose.x}px,${pose.y}px) rotate(${pose.angle}deg) scale(${pose.scaleX},${pose.scaleY})`;const eyes=svg.querySelector?.('[data-pet-eyes]');if(eyes)eyes.style.transform=`scaleY(${s==='idle'?1:pose.blink})`;}
     }
     nextRestart=false;lastMode=mode;
     vx*=Math.exp(-dt/150);vy*=Math.exp(-dt/150);

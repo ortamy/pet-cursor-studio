@@ -10,7 +10,10 @@ const BASE=new Color('#d7ab82');
 const shortest=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 
 export async function createPuppyRenderer({canvas,modelUrl=new URL('./assets/puppy.glb',import.meta.url),onReady}={}){
-  const renderer=new WebGLRenderer({canvas,alpha:true,antialias:true,powerPreference:'low-power'});
+  const options={alpha:true,antialias:true,powerPreference:'low-power'};
+  const context=canvas.getContext('webgl2',options);
+  if(!context)throw Error('WebGL2 unavailable');
+  const renderer=new WebGLRenderer({canvas,context,...options});
   renderer.outputColorSpace=SRGBColorSpace;
   renderer.toneMapping=ACESFilmicToneMapping;
   renderer.toneMappingExposure=1.18;
