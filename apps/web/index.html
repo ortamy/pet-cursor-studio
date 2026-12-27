@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f9f8f2">
+  <meta name="description" content="A tiny animated pet for your pointer. Pick a companion, personalize it, and add it to your website. Free and open source.">
+  <title>Pet Cursor Studio — A little company for your cursor</title>
+  <link rel="stylesheet" href="./styles.css">
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml">
+  <script type="module" src="./app.js"></script>
+</head>
+<body>
+  <header class="site-header shell">
+    <a class="brand" href="./" aria-label="Pet Cursor Studio"><svg viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="12" fill="#d9e9be"/><path d="M8 20C8 13 13 10 18 10s10 3 10 10c0 5-4 8-10 8S8 25 8 20Z" fill="#213929"/><path d="m10 16-1-8 8 5m10 3 1-8-8 5" fill="#213929" stroke="#213929" stroke-width="2.5" stroke-linejoin="round"/><circle cx="14" cy="20" r="2" fill="#fff4d3"/><circle cx="22" cy="20" r="2" fill="#fff4d3"/><path d="m17 23 1 1 1-1" fill="none" stroke="#fff4d3" stroke-linecap="round"/></svg><span>pet<span class="brand-sep">.</span>cursor <small>studio</small></span></a>
+    <nav aria-label="Main navigation"><a href="#studio">Playground</a><a href="#install">Install</a><a class="repo-link" href="https://github.com/ortamy/pet-cursor-studio" target="_blank" rel="noopener">GitHub <span aria-hidden="true">↗</span></a><button class="coffee" data-coffee><span aria-hidden="true">☕</span> <span class="coffee-label">Support</span></button></nav>
+  </header>
+  <main class="shell">
+    <section class="hero">
+      <div><p class="eyebrow"><span class="eyebrow-dot"></span> A tiny open-source companion</p>
+      <h1>A little company<br>for your <span class="accent">cursor.</span></h1>
+      <p class="lede">Meet playful little creatures that follow your pointer, react to clicks and take naps. Make one your own, then bring it to any website.</p>
+      <div class="hero-actions"><a class="primary" href="#studio">Make a pet <span aria-hidden="true">↓</span></a><a class="quiet" href="#install">View install guide <span aria-hidden="true">↗</span></a></div></div>
+      <div class="hero-art" aria-hidden="true"><div class="hero-orbit orbit-one"></div><div class="hero-orbit orbit-two"></div><div class="hero-star star-one">✳</div><div class="hero-star star-two">✦</div><div class="hero-pet" id="hero-pet"></div><svg class="hero-pointer" viewBox="0 0 42 48"><path d="M4 3 36 29 23 30 18 43 4 3Z" fill="#263c29" stroke="#fff" stroke-width="2" stroke-linejoin="round"/></svg><span class="hero-note">hey, human!</span></div>
+    </section>
+    <section id="studio" aria-labelledby="studio-heading">
+      <div class="section-head"><div><p class="eyebrow">01 / PLAY</p><h2 id="studio-heading">Your little studio</h2></div><span class="tag"><span></span> Live playground</span></div>
+      <div class="studio">
+        <div class="studio-main">
+          <div class="stage-bar"><div><span class="live-dot"></span> Playground <small>Move your pointer inside</small></div><label class="mini-toggle"><input type="checkbox" id="enabled" checked><span>Cursor on</span></label></div>
+          <div class="stage" id="playground" tabindex="0" aria-label="Pet playground. Move your pointer here or use the state buttons below.">
+            <div class="stage-label"><span class="stage-kicker">LITTLE WORLD / 01</span><strong>Make a new friend.</strong><small>Move, click, or scroll in here.</small></div>
+            <div class="stage-pond" aria-hidden="true"></div>
+            <div class="stage-seed seed-one" aria-hidden="true">✦</div><div class="stage-seed seed-two" aria-hidden="true">✧</div>
+            <div class="stage-perch" data-perch><span aria-hidden="true">▰</span> <small>Nap spot</small></div>
+            <div class="stage-caption"><span class="stage-state" id="state-label">Ready</span><span class="stage-hint">Ctrl/⌘ + Shift + P</span></div>
+          </div>
+          <div class="states" aria-label="Preview reactions">
+            <button data-state="move"><span aria-hidden="true">↗</span><b>Move</b></button>
+            <button data-state="click"><span aria-hidden="true">✦</span><b>Click</b></button>
+            <button data-state="scroll"><span aria-hidden="true">↕</span><b>Scroll</b></button>
+            <button data-state="shake"><span aria-hidden="true">≈</span><b>Shake</b></button>
+            <button data-state="rest"><span aria-hidden="true">☾</span><b>Rest</b></button>
+            <button data-state="perch"><span aria-hidden="true">⌂</span><b>Perch</b></button>
+            <button data-state="shortcut"><span aria-hidden="true">⌘</span><b>Shortcut</b></button>
+          </div>
+        </div>
+        <aside class="settings" aria-label="Pet customization">
+          <div class="settings-title"><div><p class="eyebrow">MAKE IT YOURS</p><h3>Choose a companion</h3></div><button class="settings-reset" id="reset" type="button">Reset</button></div>
+          <div class="pet-picker" id="pet-picker" aria-label="Companion"></div>
+          <div class="rule"></div>
+          <div class="setting-head"><label for="color">Coat color</label><input id="color" type="color" aria-label="Custom coat color"></div>
+          <div class="swatches" id="swatches" aria-label="Color presets"></div>
+          <div class="slider"><div class="setting-head"><label for="size">Pet size</label><output id="size-value" for="size">72 px</output></div><input id="size" type="range" min="32" max="120" value="72"></div>
+          <div class="slider"><div class="setting-head"><label for="outline">Outline</label><output id="outline-value" for="outline">2</output></div><input id="outline" type="range" min="0" max="5" step=".1" value="2"></div>
+          <div class="toggle-row"><label class="switch-label"><span>Eye ring</span><input type="checkbox" id="eyeRing"><span class="switch" aria-hidden="true"></span></label><label class="switch-label"><span>Soft shading</span><input type="checkbox" id="shading"><span class="switch" aria-hidden="true"></span></label></div>
+          <div class="rule"></div>
+          <div class="pack-actions"><button id="export" class="secondary">↓ Export pack</button><button id="import" class="secondary">↑ Import JSON</button><input type="file" id="pack-file" accept="application/json,.json" hidden></div>
+          <p class="pack-message" id="pack-message" role="status"></p>
+        </aside>
+      </div>
+    </section>
+    <section class="install" id="install" aria-labelledby="install-heading">
+      <div class="section-head"><div><p class="eyebrow">02 / BUILD</p><h2 id="install-heading">Take your pet anywhere.</h2></div><span class="tag">Web widget · MIT</span></div>
+      <div class="install-grid">
+        <article class="install-copy"><span class="step">01</span><h3>Bring a little joy to your site</h3><p>Download or clone the repository, copy the <code>packages/core</code> folder into your site, then paste this module into your HTML. No frameworks or build step needed.</p><a class="quiet" href="https://github.com/ortamy/pet-cursor-studio" target="_blank" rel="noopener">Get the source on GitHub ↗</a><span class="roadmap"><b>Coming later</b> · Desktop overlay (roadmap only)</span></article>
+        <div class="code-card"><div class="code-header"><span><i></i><i></i><i></i> embed.html</span><button id="copy">Copy snippet</button></div><pre><code id="snippet"></code></pre><p id="copy-status" role="status"></p></div>
+      </div>
+      <div class="features"><div><span aria-hidden="true">✳</span><b>Original artwork</b><p>Hand-built vector rigs. No borrowed assets.</p></div><div><span aria-hidden="true">↗</span><b>Light by design</b><p>Native JavaScript and browser animation frames.</p></div><div><span aria-hidden="true">◉</span><b>Thoughtful motion</b><p>Respects reduced-motion and text editing.</p></div></div>
+    </section>
+  </main>
+  <footer class="shell"><div><a class="brand mini-brand" href="./">pet<span class="brand-sep">.</span>cursor <small>studio</small></a><p>Made for curious humans and playful pointers.</p></div><div class="footer-links"><a href="https://github.com/ortamy/pet-cursor-studio" target="_blank" rel="noopener">GitHub ↗</a><a href="../../LICENSE">MIT License</a><button data-coffee class="coffee"><span aria-hidden="true">☕</span> <span class="coffee-label">Buy me a coffee</span></button></div></footer>
+  <noscript><div class="nojs">Please enable JavaScript to use the interactive studio.</div></noscript>
+</body>
+</html>
