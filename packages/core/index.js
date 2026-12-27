@@ -99,7 +99,7 @@ export function createPetCursor({root,config={},onState=()=>{}}={}){
   if(!win)throw new TypeError('Stage must belong to a window.');
   let current=normalizeConfig(config), destroyed=false, frame=0, inside=false, previewUntil=0;
   let state='rest', since=0, lastMove=0, lastTick=0, lastPointer=0, eventUntil=0;
-  let px=0,py=0,x=0,y=0,vx=0,vy=0,target=null,perch=null;
+  let px=0,py=0,hx=0,hy=0,x=0,y=0,vx=0,vy=0,target=null,perch=null;
   const motion=win.matchMedia('(prefers-reduced-motion: reduce)');
   const originalPosition=root.style.position, originalCursor=root.style.cursor;
   const positionChanged=win.getComputedStyle(root).position==='static';
@@ -113,7 +113,10 @@ export function createPetCursor({root,config={},onState=()=>{}}={}){
   const bubble=doc.createElement('span');
   Object.assign(bubble.style,{position:'absolute',font:'bold 13px system-ui,sans-serif',color:'#56475e',background:'#fff',border:'1px solid #ddd5df',borderRadius:'12px',padding:'3px 7px',top:'-13px',right:'-16px',whiteSpace:'nowrap',display:'none'});
   overlay.append(art,bubble);
-  root.appendChild(overlay);
+  const hotspot=doc.createElement('span');
+  hotspot.setAttribute('aria-hidden','true');hotspot.dataset.petCursorHotspot='';
+  Object.assign(hotspot.style,{position:'absolute',top:'0',left:'0',zIndex:'101',pointerEvents:'none',display:'none',width:'8px',height:'8px',border:'2px solid white',borderRadius:'50%',background:'#392f39',boxSizing:'border-box',boxShadow:'0 0 0 1px #392f3980'});
+  root.appendChild(hotspot);root.appendChild(overlay);
   let eyes=null;
   function draw(){
     art.innerHTML=renderPet(current.petId,current);
@@ -132,7 +135,8 @@ export function createPetCursor({root,config={},onState=()=>{}}={}){
     const r=root.getBoundingClientRect();
     return [clientX-r.left-root.clientLeft+root.scrollLeft,clientY-r.top-root.clientTop+root.scrollTop];
   }
-  function hide(){overlay.style.display='none';root.style.cursor=originalCursor;}
+  function showHotspot(){hotspot.style.transform=`translate3d(${hx-4}px,${hy-4}px,0)`;hotspot.style.display='block';}
+  function hide(){hotspot.style.display='none';overlay.style.display='none';root.style.cursor=originalCursor;}
   function wake(){if(!destroyed&&!frame)frame=win.requestAnimationFrame(tick);}
   function tick(now){
     frame=0;
@@ -157,6 +161,7 @@ export function createPetCursor({root,config={},onState=()=>{}}={}){
     if(bubble.textContent!==reaction){bubble.textContent=reaction;bubble.style.display=reaction?'block':'none';}
     overlay.style.display='block';
     root.style.cursor=inside&&!previewing?'none':originalCursor;
+    if(inside&&!previewing)showHotspot();else hotspot.style.display='none';
     wake();
   }
   function valid(e){return current.enabled&&e.pointerType!=='touch'&&!(e.target instanceof win.Element&&e.target.closest(INPUTS));}
@@ -166,7 +171,7 @@ export function createPetCursor({root,config={},onState=()=>{}}={}){
     const first=!inside;
     vx=first?0:(nx-px)/dt*1000;vy=first?0:(ny-py)/dt*1000;
     if(first){x=nx;y=ny;}
-    px=nx;py=ny;inside=true;target=e.target;lastMove=lastPointer=now;previewUntil=0;
+    px=nx;py=ny;hx=nx;hy=ny;inside=true;target=e.target;lastMove=lastPointer=now;previewUntil=0;showHotspot();
     perch=target instanceof win.Element?target.closest('[data-perch]'):null;
     if(!motion.matches&&Math.hypot(vx,vy)>1800&&now>=eventUntil)trigger('shake',now,450);
     else if(now>=eventUntil)setState('move',now);
@@ -209,7 +214,7 @@ export function createPetCursor({root,config={},onState=()=>{}}={}){
     if(destroyed)return;destroyed=true;
     if(frame)win.cancelAnimationFrame(frame);
     for(const [el,event,fn] of listeners)el.removeEventListener(event,fn);
-    overlay.remove();root.style.cursor=originalCursor;
+    overlay.remove();hotspot.remove();root.style.cursor=originalCursor;
     if(positionChanged)root.style.position=originalPosition;
   }
   return {update,preview,destroy,getConfig:()=>({...current})};
