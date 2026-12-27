@@ -1,11 +1,12 @@
-import { PETS, DEFAULT_CONFIG, createPetCursor, renderPet, importPack, exportPack } from '../../packages/core/index.js';
+import { PETS, renderPet, importPack, exportPack } from '../../packages/core/index.js';
 import { BMC_SLUG } from './config.js';
+import { createStudioCursor, studioDefaults as DEFAULT_CONFIG } from './studio-cursor.js';
 
 const $ = id => document.getElementById(id);
-const states = { move: 'Moving', click: 'Hopping', scroll: 'Scrolling', shake: 'Shaking', rest: 'Napping', perch: 'Perching', shortcut: 'Surprised' };
+const states = { idle: 'Ready', move: 'Moving', click: 'Hopping', scroll: 'Scrolling', shake: 'Shaking', rest: 'Napping', perch: 'Perching', shortcut: 'Surprised' };
 const palette = ['#e8a27c','#d7ab82','#9484bf','#a8c8ae','#e68b62','#637586','#f1d789','#e4b8c2'];
 let config = { ...DEFAULT_CONFIG };
-let activeState = 'rest';
+let activeState = 'idle';
 const stateButtons = [...document.querySelectorAll('[data-state]')];
 const message = (text, error = false) => { $('pack-message').textContent = text; $('pack-message').dataset.error = String(error); };
 function showState(state) {
@@ -13,7 +14,7 @@ function showState(state) {
   $('state-label').textContent = states[state] || 'Ready';
   stateButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.state === state)));
 }
-const cursor = createPetCursor({root:$('playground'),config,onState:showState});
+const cursor = createStudioCursor({root:$('playground'),hero:$('hero-pet'),config,onState:showState,onRenderer(mode){const stage=$('playground');stage.dataset.renderer=mode;const el=$('renderer-status');if(el)el.textContent=mode==='3d'?'Live 3D · local':mode==='loading'?'Loading 3D puppy…':'Lightweight SVG';const badge=$('model-format');if(badge)badge.textContent=mode==='3d'?'Original GLB':mode==='loading'?'Loading model':'SVG mode';}});
 const petButtons = new Map();
 for (const pet of PETS) {
   const button = document.createElement('button');
@@ -22,7 +23,8 @@ for (const pet of PETS) {
   button.title = pet.category + ' · ' + pet.name;
   button.setAttribute('aria-label', pet.name + ', ' + pet.category);
   const image = document.createElement('div');
-  image.innerHTML = renderPet(pet.id,{...DEFAULT_CONFIG,color:pet.color});
+  if(pet.id==='dog'){const poster=document.createElement('img');poster.src='./assets/puppy.webp';poster.alt='';poster.width=48;poster.height=48;poster.style.objectFit='contain';image.append(poster);}
+  else image.innerHTML = renderPet(pet.id,{...DEFAULT_CONFIG,color:pet.color});
   const label = document.createElement('b'); label.textContent = pet.name;
   button.append(image,label);
   button.addEventListener('click',()=>apply({petId:pet.id},true));
@@ -42,7 +44,6 @@ for (const color of palette) {
 }
 function sync() {
   config=cursor.getConfig();
-  $('hero-pet').innerHTML=renderPet(config.petId,config);
   $('color').value=config.color;
   $('size').value=config.size;
   $('outline').value=config.outline;
@@ -60,7 +61,7 @@ function sync() {
 }
 function apply(patch, preview=false) {
   cursor.update(patch); sync();
-  if(preview&&config.enabled) cursor.preview('rest');
+  // Keep the live stage visible and in idle when configuration changes.
 }
 for (const id of ['color','size','outline']) $(id).addEventListener('input',()=>apply({[id]:id==='color'?$(id).value:Number($(id).value)},true));
 for (const id of ['shading','eyeRing','enabled']) $(id).addEventListener('change',()=>apply({[id]:$(id).checked},true));
@@ -110,5 +111,4 @@ for (const button of document.querySelectorAll('[data-coffee]')) {
   }
 }
 sync();
-cursor.preview('rest');
 window.addEventListener('pagehide', event=>{if(!event.persisted)cursor.destroy();});

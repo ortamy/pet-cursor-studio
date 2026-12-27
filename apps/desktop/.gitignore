@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# Generated from the shared project and copied into the app as local assets.
+shared/
+*.log
