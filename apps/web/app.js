@@ -1,6 +1,6 @@
 import { PETS, renderPet, importPack, exportPack } from '../../packages/core/index.js?v=2.0.0-1';
 import { BMC_SLUG } from './config.js';
-import { createStudioCursor, studioDefaults as DEFAULT_CONFIG } from './studio-cursor.js?v=2.0.0-2';
+import { createStudioCursor, studioDefaults as DEFAULT_CONFIG } from './studio-cursor.js?v=2.0.0-3';
 
 const $ = id => document.getElementById(id);
 const states = { idle: 'Ready', move: 'Moving', click: 'Hopping', scroll: 'Scrolling', shake: 'Shaking', rest: 'Napping', perch: 'Perching', shortcut: 'Surprised' };

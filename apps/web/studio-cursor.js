@@ -4,11 +4,36 @@ export const studioDefaults={...DEFAULT_CONFIG,petId:'dog',color:PETS.find(p=>p.
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
 export const damp=(from,to,dt,tau=45)=>from+(to-from)*(1-Math.exp(-Math.max(0,dt)/tau));
 export const motionHeading=(vx,vy,old=.3)=>Math.hypot(vx,vy)<12?old:Math.atan2(vx,vy);
+// Critically damped visual follow, independently derived from the homogeneous
+// damped oscillator equation; time and velocity use ms and px/s respectively.
+// No integration step or new dependency is needed. The marker remains raw.
+const FOLLOW_OMEGA=32;
+export const visualSpring=(position,time)=>({position,velocity:0,target:position,time});
+export function sampleVisualSpring(s,time){
+  const t=Math.max(0,time-s.time)/1000;
+  if(t===0)return {position:s.position,velocity:s.velocity};
+  // Long-hidden tabs have fully settled; guard infinity * zero as well.
+  if(t>8)return {position:s.target,velocity:0};
+  const displacement=s.position-s.target;
+  const slope=s.velocity+FOLLOW_OMEGA*displacement;
+  const decay=Math.exp(-FOLLOW_OMEGA*t);
+  return {
+    position:s.target+(displacement+slope*t)*decay,
+    velocity:(s.velocity-FOLLOW_OMEGA*slope*t)*decay,
+  };
+}
+export function retargetVisualSpring(s,target,time){
+  if(s.target===target)return s;
+  const at=Math.max(s.time,time),pose=sampleVisualSpring(s,at);
+  return {...pose,target,time:at};
+}
+
 export function createStudioCursor({root,hero,config=studioDefaults,onState=()=>{},onRenderer=()=>{}}){
   const doc=root.ownerDocument,win=doc.defaultView,motion=win.matchMedia('(prefers-reduced-motion: reduce)');
   let current=normalizeConfig(config),parentCursor=root.style.cursor;
   let frame=0,disposed=false,visible=true,inside=false,enabled=current.enabled,previewUntil=0,eventUntil=0,previewState='idle',eventState='',state='idle',since=0,last=0,lastMove=0,lastPointer=0;
-  let x=0,y=0,px=0,py=0,vx=0,vy=0,heading=.3,perch=null,shakeDir=0,shakeTime=0,shakeCount=0;
+  let px=0,py=0,vx=0,vy=0,heading=.3,perch=null,shakeDir=0,shakeTime=0,shakeCount=0;
+  let followX=visualSpring(0,0),followY=visualSpring(0,0);
   let renderer=null,loading=false,loadFailed=false,rendererMode='svg',lastDrawing='',lastMode='',lastRenderState='',nextRestart=false,webglLost=false;
   let configGeneration=0;
   const overlay=doc.createElement('div'), art=doc.createElement('div'), marker=doc.createElement('span');
@@ -56,7 +81,7 @@ export function createStudioCursor({root,hero,config=studioDefaults,onState=()=>
   function pointer(e){
     if(!enabled||e.pointerType==='touch'||nativeTarget(e)){leave();return;}
     const now=win.performance.now(),[nx,ny]=coords(e),dt=Math.max(8,now-lastPointer);
-    if(!inside){x=nx;y=ny;vx=0;vy=0;shakeCount=0;}
+    if(!inside){followX=visualSpring(nx,now);followY=visualSpring(ny,now);vx=0;vy=0;shakeCount=0;}
     else{
       const dx=(nx-px)/dt*1000,dy=(ny-py)/dt*1000;
       vx=damp(vx,dx,dt,22);vy=damp(vy,dy,dt,22);
@@ -68,7 +93,8 @@ export function createStudioCursor({root,hero,config=studioDefaults,onState=()=>
       }
     }
     px=nx;py=ny;inside=true;lastMove=lastPointer=now;previewUntil=0;perch=e.target instanceof win.Element?e.target.closest('[data-perch]'):null;
-    if(motion.matches){x=px;y=py;}
+    if(motion.matches){followX=visualSpring(px,now);followY=visualSpring(py,now);}
+    else {followX=retargetVisualSpring(followX,px,now);followY=retargetVisualSpring(followY,py,now);}
     placeMarker();wake();
   }
   function leave(){inside=false;perch=null;restore();wake();}
@@ -105,7 +131,9 @@ export function createStudioCursor({root,hero,config=studioDefaults,onState=()=>
       hero.style.visibility='hidden';overlay.style.display='block';overlay.style.width=overlay.style.height=current.size+'px';
       let tx=px,ty=py;
       if(s==='perch'&&perch&&root.contains(perch)){const p=perch.getBoundingClientRect(),r=root.getBoundingClientRect();tx=p.left-r.left+p.width/2;ty=p.top-r.top+10;}
-      x=reduced?tx:damp(x,tx,dt);y=reduced?ty:damp(y,ty,dt);
+      if(reduced){followX=visualSpring(tx,now);followY=visualSpring(ty,now);}
+      else {followX=retargetVisualSpring(followX,tx,now);followY=retargetVisualSpring(followY,ty,now);}
+      const x=sampleVisualSpring(followX,now).position,y=sampleVisualSpring(followY,now).position;
       const pad=current.size*.13;
       const cx=clamp(x,pad,Math.max(pad,root.clientWidth-pad));
       const cy=clamp(y,pad,Math.max(pad,root.clientHeight-pad));
@@ -130,7 +158,7 @@ export function createStudioCursor({root,hero,config=studioDefaults,onState=()=>
     // No idle loop on reduced-motion or paused mode; wake only for UI events.
     if(enabled&&!reduced)wake();
   }
-  const listeners=[[root,'pointerenter',pointer],[root,'pointermove',pointer],[root,'pointerleave',leave],[root,'pointerdown',click],[root,'wheel',wheel],[win,'keydown',key],[win,'blur',leave],[doc,'visibilitychange',()=>{if(doc.hidden){restore();inside=false;if(frame)win.cancelAnimationFrame(frame);frame=0;}else wake();}],[motion,'change',()=>wake()],[win,'resize',()=>wake()]];
+  const listeners=[[root,'pointerenter',pointer],[root,'pointermove',pointer],[root,'pointerleave',leave],[root,'pointerdown',click],[root,'wheel',wheel],[win,'keydown',key],[win,'blur',leave],[doc,'visibilitychange',()=>{if(doc.hidden){restore();inside=false;if(frame)win.cancelAnimationFrame(frame);frame=0;}else wake();}],[motion,'change',()=>{if(motion.matches){const now=win.performance.now();followX=visualSpring(px,now);followY=visualSpring(py,now);}wake();}],[win,'resize',()=>wake()]];
   for(const [el,e,f] of listeners)el.addEventListener(e,f,{passive:true});
   const observer='IntersectionObserver'in win?new win.IntersectionObserver(entries=>{visible=entries[0].isIntersecting;if(!visible){inside=false;restore();if(frame)win.cancelAnimationFrame(frame);frame=0;}else wake();}):null;
   observer?.observe(root);
